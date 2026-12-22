@@ -955,7 +955,9 @@
       <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;">
         <button type="button" class="btn-light red" id="copyTextBtn">複製點單文字</button>
         <button type="button" class="btn-light" id="nativeShareBtn" style="display:none;">系統分享</button>
-        <button type="button" class="btn-light" id="shareExportPngBtn">下載已填寫菜單圖 (PNG)</button>
+        <button type="button" class="btn-light" id="shareExportBothPngBtn">下載雙面菜單圖 (PNG)</button>
+        <button type="button" class="btn-light" id="shareExportP1PngBtn">第一面 PNG</button>
+        <button type="button" class="btn-light" id="shareExportP2PngBtn">第二面 PNG</button>
       </div>
 
       <label class="field-label">點單專屬分享連結（對方點開即可看到完全相同的勾選狀態）</label>
@@ -989,6 +991,10 @@
         <button type="button" class="card-btn" id="dlTxtBtn">
           <strong>📝 下載文字清單 (.txt)</strong>
           <span>純文字點單明細與總金額，方便留存或列印。</span>
+        </button>
+        <button type="button" class="card-btn" id="dlPngBothBtn" style="grid-column: 1 / -1;">
+          <strong>🖼️ 下載雙面合併菜單圖 (.png)</strong>
+          <span>將第一面與第二面合併成一張長圖，一次完整分享所有已點菜品與總金額。</span>
         </button>
         <button type="button" class="card-btn" id="dlPng1Btn">
           <strong>🖼️ 下載第一面菜單圖</strong>
@@ -4307,8 +4313,14 @@ document.getElementById('nativeShareBtn').addEventListener('click', async () => 
     });
   } catch (_) {}
 });
-document.getElementById('shareExportPngBtn').addEventListener('click', () => {
+document.getElementById('shareExportBothPngBtn').addEventListener('click', () => {
+  exportStampedCombinedPng();
+});
+document.getElementById('shareExportP1PngBtn').addEventListener('click', () => {
   exportStampedPng(1);
+});
+document.getElementById('shareExportP2PngBtn').addEventListener('click', () => {
+  exportStampedPng(2);
 });
 
 // 上傳 / 下載
@@ -4377,6 +4389,58 @@ function loadImage(src) {
   });
 }
 
+function drawStampedPage(ctx, img, pageNum, offsetY) {
+  ctx.drawImage(img, 0, offsetY, MENU_DATA.width, MENU_DATA.height);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  // 第一面印上桌號與外帶
+  if (pageNum === 1) {
+    if (state.table) {
+      const tb = MENU_DATA.tableBox;
+      ctx.fillStyle = '#b91c1c';
+      ctx.font = 'bold 40px "Microsoft JhengHei", "Noto Sans TC", sans-serif';
+      ctx.fillText(state.table, tb.x + tb.w / 2, offsetY + tb.y + tb.h / 2 + 2);
+    }
+    if (state.takeout) {
+      const ob = MENU_DATA.takeoutBox;
+      ctx.fillStyle = '#b91c1c';
+      ctx.font = 'bold 62px "Microsoft JhengHei", "Noto Sans TC", sans-serif';
+      ctx.fillText('✓', ob.x + ob.w / 2, offsetY + ob.y + ob.h / 2 + 2);
+    }
+  }
+
+  // 印上所有已選菜品份數
+  MENU_DATA.items.filter(it => it.page === pageNum).forEach(it => {
+    const q = state.qty[it.id] || 0;
+    if (q <= 0) return;
+    const b = it.box;
+    ctx.fillStyle = '#b91c1c';
+    ctx.font = `900 ${q >= 10 ? 17 : 21}px "Microsoft JhengHei", "Noto Sans TC", sans-serif`;
+    ctx.fillText(String(q), b.x + b.w / 2, offsetY + b.y + b.h / 2 + 1);
+  });
+}
+
+function drawFooterStrip(ctx, W, y, footerH, labelSuffix) {
+  const sum = computeSummary();
+  ctx.fillStyle = '#1f1b18';
+  ctx.fillRect(0, y, W, footerH);
+  ctx.fillStyle = '#faf5eb';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.font = 'bold 26px "Microsoft JhengHei", "Noto Sans TC", sans-serif';
+  const meta = [];
+  if (state.table) meta.push(`桌號 ${state.table}`);
+  if (state.takeout) meta.push('外帶');
+  const prefix = `旺角居酒屋｜${labelSuffix}${meta.length ? '｜' + meta.join('・') : ''}`;
+  ctx.fillText(prefix, 28, y + footerH / 2 + 1);
+
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#fbbf24';
+  ctx.font = '900 30px "Microsoft JhengHei", "Noto Sans TC", sans-serif';
+  ctx.fillText(`總計 ${sum.dishCount} 道 / ${sum.portionCount} 份｜${fmtMoney(sum.total)}`, W - 28, y + footerH / 2 + 1);
+}
+
 async function exportStampedPng(pageNum) {
   const includeFooter = document.getElementById('stampFooterChk').checked;
   const W = MENU_DATA.width;
@@ -4391,55 +4455,10 @@ async function exportStampedPng(pageNum) {
   ctx.scale(scale, scale);
 
   const img = await loadImage(pageNum === 1 ? IMG_PAGE_1 : IMG_PAGE_2);
-  ctx.drawImage(img, 0, 0, W, H);
+  drawStampedPage(ctx, img, pageNum, 0);
 
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-
-  // 第一面印上桌號與外帶
-  if (pageNum === 1) {
-    if (state.table) {
-      const tb = MENU_DATA.tableBox;
-      ctx.fillStyle = '#b91c1c';
-      ctx.font = 'bold 40px "Microsoft JhengHei", "Noto Sans TC", sans-serif';
-      ctx.fillText(state.table, tb.x + tb.w / 2, tb.y + tb.h / 2 + 2);
-    }
-    if (state.takeout) {
-      const ob = MENU_DATA.takeoutBox;
-      ctx.fillStyle = '#b91c1c';
-      ctx.font = 'bold 62px "Microsoft JhengHei", "Noto Sans TC", sans-serif';
-      ctx.fillText('✓', ob.x + ob.w / 2, ob.y + ob.h / 2 + 2);
-    }
-  }
-
-  // 印上所有已選菜品份數
-  MENU_DATA.items.filter(it => it.page === pageNum).forEach(it => {
-    const q = state.qty[it.id] || 0;
-    if (q <= 0) return;
-    const b = it.box;
-    ctx.fillStyle = '#b91c1c';
-    ctx.font = `900 ${q >= 10 ? 17 : 21}px "Microsoft JhengHei", "Noto Sans TC", sans-serif`;
-    ctx.fillText(String(q), b.x + b.w / 2, b.y + b.h / 2 + 1);
-  });
-
-  // 選填：於最下方附加總金額摘要條
   if (includeFooter) {
-    const sum = computeSummary();
-    ctx.fillStyle = '#1f1b18';
-    ctx.fillRect(0, H, W, footerH);
-    ctx.fillStyle = '#faf5eb';
-    ctx.textAlign = 'left';
-    ctx.font = 'bold 26px "Microsoft JhengHei", "Noto Sans TC", sans-serif';
-    const meta = [];
-    if (state.table) meta.push(`桌號 ${state.table}`);
-    if (state.takeout) meta.push('外帶');
-    const prefix = `旺角居酒屋｜第${pageNum === 1 ? '一' : '二'}面${meta.length ? '｜' + meta.join('・') : ''}`;
-    ctx.fillText(prefix, 28, H + footerH / 2 + 1);
-
-    ctx.textAlign = 'right';
-    ctx.fillStyle = '#fbbf24';
-    ctx.font = '900 30px "Microsoft JhengHei", "Noto Sans TC", sans-serif';
-    ctx.fillText(`總計 ${sum.dishCount} 道 / ${sum.portionCount} 份｜${fmtMoney(sum.total)}`, W - 28, H + footerH / 2 + 1);
+    drawFooterStrip(ctx, W, H, footerH, `第${pageNum === 1 ? '一' : '二'}面`);
   }
 
   canvas.toBlob(blob => {
@@ -4449,6 +4468,40 @@ async function exportStampedPng(pageNum) {
   }, 'image/png');
 }
 
+async function exportStampedCombinedPng() {
+  const includeFooter = document.getElementById('stampFooterChk').checked;
+  const W = MENU_DATA.width;
+  const H = MENU_DATA.height;
+  const gap = 14;
+  const footerH = includeFooter ? 84 : 0;
+  const totalH = H * 2 + gap + footerH;
+  const scale = 1.5;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(W * scale);
+  canvas.height = Math.round(totalH * scale);
+  const ctx = canvas.getContext('2d');
+  ctx.scale(scale, scale);
+
+  ctx.fillStyle = '#2b2520';
+  ctx.fillRect(0, 0, W, totalH);
+
+  const [img1, img2] = await Promise.all([loadImage(IMG_PAGE_1), loadImage(IMG_PAGE_2)]);
+  drawStampedPage(ctx, img1, 1, 0);
+  drawStampedPage(ctx, img2, 2, H + gap);
+
+  if (includeFooter) {
+    drawFooterStrip(ctx, W, H * 2 + gap, footerH, '第一面＋第二面');
+  }
+
+  canvas.toBlob(blob => {
+    if (!blob) return;
+    downloadBlob(blob, `旺角居酒屋_已填寫菜單_雙面_${dateStamp()}.png`);
+    showToast('已下載雙面合併菜單圖！');
+  }, 'image/png');
+}
+
+document.getElementById('dlPngBothBtn').addEventListener('click', () => exportStampedCombinedPng());
 document.getElementById('dlPng1Btn').addEventListener('click', () => exportStampedPng(1));
 document.getElementById('dlPng2Btn').addEventListener('click', () => exportStampedPng(2));
 
