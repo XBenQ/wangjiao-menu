@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>旺角居酒屋 — 互動式點餐菜單</title>
 <style>
   :root {
@@ -134,6 +134,8 @@
     flex-direction: column;
     align-items: center;
     gap: 22px;
+    touch-action: pan-x pan-y;
+    -webkit-overflow-scrolling: touch;
   }
 
   .page-block {
@@ -294,6 +296,8 @@
     min-width: 224px;
     max-width: 270px;
     display: none;
+    transform-origin: center center;
+    touch-action: manipulation;
     animation: popIn 0.12s ease-out;
   }
   .qty-popover.open {
@@ -3935,31 +3939,57 @@ function persistAndRender() {
 // 浮動份數選擇器
 const popover = document.getElementById('qtyPopover');
 const popInput = document.getElementById('popInput');
+let activeAnchorEl = null;
+
+function positionPopover() {
+  if (!activeItemId || !activeAnchorEl) return;
+  const r = activeAnchorEl.getBoundingClientRect();
+  const vv = window.visualViewport;
+  const vvScale = vv ? Math.max(1, vv.scale || 1) : 1;
+  const invScale = 1 / vvScale;
+
+  // 若瀏覽器仍觸發系統級雙指放大，自動反向縮放讓選擇器維持正常操作大小
+  popover.style.transform = vvScale > 1.02 ? `scale(${invScale.toFixed(4)})` : '';
+
+  const rawW = popover.offsetWidth || 236;
+  const rawH = popover.offsetHeight || 156;
+  const visW = rawW * invScale;
+  const visH = rawH * invScale;
+
+  const vpLeft = vv ? vv.offsetLeft : 0;
+  const vpTop = vv ? vv.offsetTop : 0;
+  const vpW = vv ? vv.width : window.innerWidth;
+  const vpH = vv ? vv.height : window.innerHeight;
+  const pad = 10 * invScale;
+  const topSafe = vpTop + 56 * invScale;
+  const botSafe = vpTop + vpH - 92 * invScale;
+
+  // 視覺中心對齊方格，並嚴格限制在目前可視視窗範圍內
+  let visLeft = r.left + r.width / 2 - visW / 2;
+  visLeft = Math.max(vpLeft + pad, Math.min(vpLeft + vpW - visW - pad, visLeft));
+
+  let visTop = r.top - visH - 10 * invScale;
+  if (visTop < topSafe) {
+    visTop = r.bottom + 10 * invScale;
+  }
+  if (visTop + visH > botSafe) {
+    visTop = Math.max(topSafe, botSafe - visH);
+  }
+
+  // transform-origin 為 center center，換算回未縮放前的 left/top
+  const left = visLeft - (rawW - visW) / 2;
+  const top = visTop - (rawH - visH) / 2;
+
+  popover.style.left = Math.round(left) + 'px';
+  popover.style.top = Math.round(top) + 'px';
+}
 
 function openPopover(itemId, anchorEl) {
   activeItemId = itemId;
+  activeAnchorEl = anchorEl;
   syncPopover();
   popover.classList.add('open');
-
-  // 定位於方格旁（自動避開視窗邊緣）
-  const r = anchorEl.getBoundingClientRect();
-  const pw = popover.offsetWidth || 230;
-  const ph = popover.offsetHeight || 150;
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
-
-  let left = r.left + r.width / 2 - pw / 2;
-  left = Math.max(10, Math.min(vw - pw - 10, left));
-
-  let top = r.top - ph - 10;
-  if (top < 56) {
-    top = r.bottom + 10;
-  }
-  if (top + ph > vh - 86) {
-    top = Math.max(60, vh - ph - 92);
-  }
-  popover.style.left = left + 'px';
-  popover.style.top = top + 'px';
+  positionPopover();
   renderAll();
 }
 
@@ -3986,9 +4016,18 @@ function syncPopover() {
 function closePopover() {
   if (!activeItemId) return;
   activeItemId = null;
+  activeAnchorEl = null;
+  popover.style.transform = '';
   popover.classList.remove('open');
   renderAll();
 }
+
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', positionPopover);
+  window.visualViewport.addEventListener('scroll', positionPopover);
+}
+window.addEventListener('scroll', positionPopover, { passive: true });
+document.getElementById('canvasScroll').addEventListener('scroll', positionPopover, { passive: true });
 
 document.getElementById('popMinus').addEventListener('click', () => {
   if (!activeItemId) return;
@@ -4036,18 +4075,68 @@ function applyZoom() {
   document.getElementById('zoomLabel').textContent = Math.round(state.zoom * 100) + '%';
 }
 document.getElementById('zoomInBtn').addEventListener('click', () => {
-  state.zoom = Math.min(2.6, +(state.zoom + 0.25).toFixed(2));
+  state.zoom = Math.min(3.0, +(state.zoom + 0.25).toFixed(2));
   applyZoom();
+  positionPopover();
 });
 document.getElementById('zoomOutBtn').addEventListener('click', () => {
   state.zoom = Math.max(0.6, +(state.zoom - 0.25).toFixed(2));
   applyZoom();
+  positionPopover();
 });
 document.getElementById('zoomFitBtn').addEventListener('click', () => {
   state.zoom = 1;
   applyZoom();
+  positionPopover();
 });
-window.addEventListener('resize', applyZoom);
+window.addEventListener('resize', () => { applyZoom(); positionPopover(); });
+
+// 手機雙指縮放：只縮放菜單本身，不放大數量選擇器與工具列
+(function initPinchZoom() {
+  const scroller = document.getElementById('canvasScroll');
+  let startDist = 0;
+  let startZoom = 1;
+  let pinching = false;
+
+  function touchDist(t1, t2) {
+    const dx = t1.clientX - t2.clientX;
+    const dy = t1.clientY - t2.clientY;
+    return Math.hypot(dx, dy);
+  }
+
+  scroller.addEventListener('touchstart', (e) => {
+    if (e.touches.length === 2) {
+      pinching = true;
+      startDist = touchDist(e.touches[0], e.touches[1]);
+      startZoom = state.zoom;
+    }
+  }, { passive: true });
+
+  scroller.addEventListener('touchmove', (e) => {
+    if (pinching && e.touches.length === 2 && startDist > 0) {
+      e.preventDefault();
+      const ratio = touchDist(e.touches[0], e.touches[1]) / startDist;
+      const next = Math.max(0.6, Math.min(3.0, startZoom * ratio));
+      state.zoom = +next.toFixed(2);
+      applyZoom();
+      positionPopover();
+    }
+  }, { passive: false });
+
+  scroller.addEventListener('touchend', (e) => {
+    if (e.touches.length < 2) {
+      pinching = false;
+      startDist = 0;
+    }
+  }, { passive: true });
+
+  // iOS Safari 系統級雙指手勢防呆（避免整頁被放大導致固定 UI 變形）
+  ['gesturestart', 'gesturechange'].forEach(evName => {
+    document.addEventListener(evName, (e) => {
+      e.preventDefault();
+    }, { passive: false });
+  });
+})();
 
 document.querySelectorAll('.seg button[data-view]').forEach(btn => {
   btn.addEventListener('click', () => {
