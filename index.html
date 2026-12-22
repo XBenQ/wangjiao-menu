@@ -125,59 +125,311 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* 菜單畫布區 */
+  /* 菜單畫布區（原圖 1/2 頁合併無縫顯示） */
   .canvas-scroll {
     width: 100%;
     overflow-x: auto;
-    padding: 18px 16px 128px;
+    padding: 16px 14px 128px;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 22px;
     touch-action: pan-x pan-y;
     -webkit-overflow-scrolling: touch;
   }
-
-  .page-block {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    width: var(--page-width, min(100%, 1280px));
-    transition: width 0.15s ease;
-    flex-shrink: 0;
-  }
-  .page-block.hidden {
+  .canvas-scroll.hidden {
     display: none;
   }
 
-  .page-caption {
-    align-self: flex-start;
-    color: #d6ccc2;
-    font-size: 12px;
-    margin: 0 0 6px 4px;
-    letter-spacing: 0.03em;
+  .menu-combined {
     display: flex;
-    align-items: center;
-    gap: 8px;
+    flex-direction: column;
+    width: var(--page-width, min(100%, 1280px));
+    transition: width 0.15s ease;
+    flex-shrink: 0;
+    background: #221d18;
+    border-radius: 6px;
+    overflow: hidden;
+    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.55);
   }
-  .page-badge {
-    background: rgba(185, 28, 28, 0.85);
-    color: #fff;
-    padding: 1px 7px;
-    border-radius: 4px;
-    font-size: 11px;
-    font-weight: 700;
-  }
-
   .menu-sheet {
     position: relative;
     width: 100%;
     aspect-ratio: 1522 / 1076;
     background: #ece3d2;
-    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.55);
-    border-radius: 4px;
     overflow: hidden;
     user-select: none;
+  }
+  .menu-sheet + .menu-sheet {
+    border-top: 2px solid rgba(34, 29, 24, 0.55);
+  }
+
+  /* 重新排版：清爽點餐模式（手機／電腦響應式） */
+  .list-mode {
+    display: none;
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 14px 14px 136px;
+    color: var(--ink);
+  }
+  .list-mode.active {
+    display: block;
+  }
+
+  .list-toolbar {
+    background: #f8f4ec;
+    border: 1px solid #d6cbb8;
+    border-radius: 14px;
+    padding: 12px 14px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+    margin-bottom: 14px;
+  }
+  .list-top-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .list-search {
+    flex: 1;
+    min-width: 170px;
+    padding: 8px 12px;
+    border: 1px solid #c7bba6;
+    border-radius: 9px;
+    font-size: 16px;
+    font-family: inherit;
+    background: #fff;
+    color: var(--ink);
+    outline: none;
+  }
+  .list-search:focus {
+    border-color: var(--red);
+    box-shadow: 0 0 0 2px rgba(185, 28, 28, 0.15);
+  }
+  .list-meta-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .list-table-input {
+    width: 74px;
+    padding: 7px 9px;
+    border: 1px solid #c7bba6;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: 700;
+    text-align: center;
+    background: #fff;
+    color: var(--red);
+  }
+  .toggle-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 7px 11px;
+    border-radius: 999px;
+    border: 1px solid #c7bba6;
+    background: #fff;
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    user-select: none;
+  }
+  .toggle-chip.active {
+    background: var(--red);
+    border-color: var(--red);
+    color: #fff;
+  }
+
+  .cat-chips {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: thin;
+  }
+  .cat-chip {
+    flex-shrink: 0;
+    border: 1px solid #d6cbb8;
+    background: #efe8da;
+    color: #44403c;
+    padding: 6px 11px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.12s, color 0.12s, border-color 0.12s;
+  }
+  .cat-chip:hover {
+    background: #e2d8c5;
+  }
+  .cat-chip.active {
+    background: #1f1b18;
+    border-color: #1f1b18;
+    color: #fbbf24;
+  }
+  .cat-chip .chip-badge {
+    display: inline-block;
+    margin-left: 4px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--red);
+    color: #fff;
+    font-size: 10.5px;
+    font-weight: 800;
+  }
+
+  .list-section {
+    margin-bottom: 18px;
+  }
+  .list-section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 4px;
+    margin-bottom: 8px;
+    border-bottom: 2px solid #b91c1c;
+    color: #faf5eb;
+  }
+  .list-section-title {
+    font-size: 17px;
+    font-weight: 900;
+    letter-spacing: 0.05em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .list-section-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #dc2626;
+    display: inline-block;
+  }
+  .list-section-sub {
+    font-size: 12.5px;
+    color: #fcd34d;
+    font-weight: 700;
+  }
+
+  .dish-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
+    gap: 10px;
+  }
+  .dish-card {
+    background: #f8f4ec;
+    border: 1.5px solid #d6cbb8;
+    border-radius: 12px;
+    padding: 11px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+    transition: border-color 0.12s, background 0.12s;
+  }
+  .dish-card.selected {
+    background: #fff8f6;
+    border-color: var(--red);
+    box-shadow: 0 4px 12px rgba(185, 28, 28, 0.2);
+  }
+  .dish-info {
+    min-width: 0;
+    flex: 1;
+  }
+  .dish-name {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--ink);
+    line-height: 1.3;
+    word-break: break-word;
+  }
+  .dish-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 4px;
+    flex-wrap: wrap;
+  }
+  .dish-price {
+    font-size: 14px;
+    font-weight: 800;
+    color: #b45309;
+    font-variant-numeric: tabular-nums;
+  }
+  .dish-tag {
+    display: inline-block;
+    background: var(--red);
+    color: #fff;
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 999px;
+  }
+  .dish-stepper {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+  .ds-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    border: 1px solid #c7bba6;
+    background: #fff;
+    color: var(--ink);
+    font-size: 19px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: manipulation;
+  }
+  .ds-btn:hover { background: #efe8da; }
+  .ds-btn.plus {
+    background: var(--red);
+    border-color: var(--red);
+    color: #fff;
+  }
+  .ds-btn.plus:hover { background: #991b1b; }
+  .ds-btn.add-only {
+    width: auto;
+    padding: 0 12px;
+    font-size: 13px;
+    gap: 4px;
+  }
+  .ds-qty {
+    min-width: 24px;
+    text-align: center;
+    font-size: 16px;
+    font-weight: 900;
+    color: var(--red);
+    font-variant-numeric: tabular-nums;
+  }
+  .list-empty {
+    background: rgba(248, 244, 236, 0.94);
+    border-radius: 12px;
+    padding: 34px 16px;
+    text-align: center;
+    color: #57534e;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  @media (max-width: 600px) {
+    .dish-grid {
+      grid-template-columns: 1fr;
+    }
+    .list-mode {
+      padding: 10px 10px 150px;
+    }
   }
 
   .menu-sheet img {
@@ -842,12 +1094,11 @@
     <span class="brand-sub">原圖互動式點餐菜單（點方格選份數・右鍵減一份）</span>
   </div>
   <div class="controls">
-    <div class="seg" role="tablist" aria-label="頁面切換">
-      <button type="button" data-view="all" class="active">全部</button>
-      <button type="button" data-view="1">第一面</button>
-      <button type="button" data-view="2">第二面</button>
+    <div class="seg" role="tablist" aria-label="點餐模式切換">
+      <button type="button" data-mode="menu" class="active">🖼️ 原圖菜單</button>
+      <button type="button" data-mode="list">📱 清爽點餐</button>
     </div>
-    <div class="seg" aria-label="縮放控制">
+    <div class="seg" id="zoomControls" aria-label="縮放控制">
       <button type="button" id="zoomOutBtn" title="縮小">－</button>
       <button type="button" id="zoomFitBtn" title="適應寬度">適中</button>
       <button type="button" id="zoomInBtn" title="放大">＋</button>
@@ -857,25 +1108,33 @@
 </header>
 
 <main class="canvas-scroll" id="canvasScroll">
-  <section class="page-block" id="pageBlock1" data-page="1">
-    <div class="page-caption">
-      <span class="page-badge">第一面</span>
-      <span>本店特色・海陸燒烤・日式燒烤・台式熱炒</span>
-    </div>
+  <div class="menu-combined" id="menuCombined">
     <div class="menu-sheet" id="sheet1">
       <img id="imgPage1" alt="旺角居酒屋菜單 第一面">
-    </div>
-  </section>
-
-  <section class="page-block" id="pageBlock2" data-page="2">
-    <div class="page-caption">
-      <span class="page-badge">第二面</span>
-      <span>生猛海鮮・主食・青菜・炸類・湯品・冷盤創意料理</span>
     </div>
     <div class="menu-sheet" id="sheet2">
       <img id="imgPage2" alt="旺角居酒屋菜單 第二面">
     </div>
-  </section>
+  </div>
+</main>
+
+<!-- 重新排版：適合手機／電腦直接點餐的清爽模式 -->
+<main class="list-mode" id="listMode">
+  <div class="list-toolbar">
+    <div class="list-top-row">
+      <input type="search" class="list-search" id="listSearchInput" placeholder="搜尋菜名或標籤（如：牛、蝦、微辣、三杯）">
+      <div class="list-meta-controls">
+        <label style="display:inline-flex; align-items:center; gap:5px; font-size:13px; font-weight:700;">
+          桌號
+          <input type="text" class="list-table-input" id="listTableInput" maxlength="6" placeholder="選填">
+        </label>
+        <button type="button" class="toggle-chip" id="listTakeoutBtn">外帶</button>
+        <button type="button" class="toggle-chip" id="listOnlySelectedBtn">只看已點</button>
+      </div>
+    </div>
+    <div class="cat-chips" id="catChips"></div>
+  </div>
+  <div id="listContent"></div>
 </main>
 
 <!-- 浮動份數選擇器 -->
@@ -3730,7 +3989,10 @@ const state = {
   note: '',
   qty: {}, // itemId -> integer >= 1
   zoom: 1,
-  view: 'all'
+  mode: 'menu', // 'menu' (原圖1/2頁合併) | 'list' (清爽點餐)
+  listCat: 'all',
+  listQuery: '',
+  listOnlySelected: false
 };
 
 const itemById = new Map();
@@ -3918,6 +4180,9 @@ function renderAll() {
   if (document.getElementById('detailModal').classList.contains('open')) {
     renderDetailModal();
   }
+
+  // 同步更新清爽點餐模式
+  renderListMode();
 }
 
 function persist() {
@@ -3934,6 +4199,10 @@ function persist() {
 function persistAndRender() {
   persist();
   renderAll();
+  try {
+    const savedMode = localStorage.getItem(STORAGE_KEY + '_mode');
+    if (savedMode === 'list') switchMode('list');
+  } catch (_) {}
 }
 
 // 浮動份數選擇器
@@ -3991,6 +4260,10 @@ function openPopover(itemId, anchorEl) {
   popover.classList.add('open');
   positionPopover();
   renderAll();
+  try {
+    const savedMode = localStorage.getItem(STORAGE_KEY + '_mode');
+    if (savedMode === 'list') switchMode('list');
+  } catch (_) {}
 }
 
 function syncPopover() {
@@ -4020,6 +4293,10 @@ function closePopover() {
   popover.style.transform = '';
   popover.classList.remove('open');
   renderAll();
+  try {
+    const savedMode = localStorage.getItem(STORAGE_KEY + '_mode');
+    if (savedMode === 'list') switchMode('list');
+  } catch (_) {}
 }
 
 if (window.visualViewport) {
@@ -4138,15 +4415,185 @@ window.addEventListener('resize', () => { applyZoom(); positionPopover(); });
   });
 })();
 
-document.querySelectorAll('.seg button[data-view]').forEach(btn => {
-  btn.addEventListener('click', () => {
-    state.view = btn.dataset.view;
-    document.querySelectorAll('.seg button[data-view]').forEach(b => b.classList.toggle('active', b === btn));
-    document.getElementById('pageBlock1').classList.toggle('hidden', state.view === '2');
-    document.getElementById('pageBlock2').classList.toggle('hidden', state.view === '1');
-    closePopover();
+function switchMode(mode) {
+  state.mode = mode === 'list' ? 'list' : 'menu';
+  document.querySelectorAll('.seg button[data-mode]').forEach(b => {
+    b.classList.toggle('active', b.dataset.mode === state.mode);
   });
+  const isMenu = state.mode === 'menu';
+  document.getElementById('canvasScroll').classList.toggle('hidden', !isMenu);
+  document.getElementById('listMode').classList.toggle('active', !isMenu);
+  document.getElementById('zoomControls').style.display = isMenu ? 'inline-flex' : 'none';
+  document.getElementById('zoomLabel').style.display = isMenu ? 'inline-block' : 'none';
+  closePopover();
+  if (!isMenu) renderListMode();
+  window.scrollTo({ top: 0, behavior: 'instant' });
+  try { localStorage.setItem(STORAGE_KEY + '_mode', state.mode); } catch (_) {}
+}
+
+document.querySelectorAll('.seg button[data-mode]').forEach(btn => {
+  btn.addEventListener('click', () => switchMode(btn.dataset.mode));
 });
+
+// 清爽點餐模式：搜尋、桌號、外帶、分類篩選與卡片渲染
+const listSearchInput = document.getElementById('listSearchInput');
+const listTableInput = document.getElementById('listTableInput');
+const listTakeoutBtn = document.getElementById('listTakeoutBtn');
+const listOnlySelectedBtn = document.getElementById('listOnlySelectedBtn');
+
+listSearchInput.addEventListener('input', () => {
+  state.listQuery = listSearchInput.value.trim().toLowerCase();
+  renderListMode();
+});
+listTableInput.addEventListener('input', () => {
+  state.table = listTableInput.value.trim();
+  persistAndRender();
+});
+listTakeoutBtn.addEventListener('click', () => {
+  state.takeout = !state.takeout;
+  persistAndRender();
+  showToast(state.takeout ? '已勾選外帶' : '已取消外帶');
+});
+listOnlySelectedBtn.addEventListener('click', () => {
+  state.listOnlySelected = !state.listOnlySelected;
+  listOnlySelectedBtn.classList.toggle('active', state.listOnlySelected);
+  renderListMode();
+});
+
+function renderListMode() {
+  if (document.activeElement !== listTableInput) {
+    listTableInput.value = state.table;
+  }
+  listTakeoutBtn.classList.toggle('active', state.takeout);
+  listTakeoutBtn.textContent = state.takeout ? '外帶 ✓' : '外帶';
+  listOnlySelectedBtn.classList.toggle('active', state.listOnlySelected);
+
+  // 分類統計
+  const catCounts = new Map();
+  let totalDishes = 0;
+  MENU_DATA.items.forEach(it => {
+    const q = state.qty[it.id] || 0;
+    if (q > 0) {
+      totalDishes++;
+      catCounts.set(it.catId, (catCounts.get(it.catId) || 0) + 1);
+    }
+  });
+
+  // 分類標籤列
+  const chipsEl = document.getElementById('catChips');
+  chipsEl.innerHTML = '';
+  const allChip = document.createElement('button');
+  allChip.type = 'button';
+  allChip.className = 'cat-chip' + (state.listCat === 'all' ? ' active' : '');
+  allChip.innerHTML = `全部${totalDishes ? `<span class="chip-badge">${totalDishes}</span>` : ''}`;
+  allChip.addEventListener('click', () => { state.listCat = 'all'; renderListMode(); });
+  chipsEl.appendChild(allChip);
+
+  MENU_DATA.categories.forEach(cat => {
+    const cnt = catCounts.get(cat.id) || 0;
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'cat-chip' + (state.listCat === cat.id ? ' active' : '');
+    chip.innerHTML = `${escapeHtml(cat.name)}${cnt ? `<span class="chip-badge">${cnt}</span>` : ''}`;
+    chip.addEventListener('click', () => { state.listCat = cat.id; renderListMode(); });
+    chipsEl.appendChild(chip);
+  });
+
+  // 菜品清單
+  const contentEl = document.getElementById('listContent');
+  contentEl.innerHTML = '';
+  const qStr = state.listQuery;
+  let renderedSections = 0;
+
+  MENU_DATA.categories.forEach(cat => {
+    if (state.listCat !== 'all' && state.listCat !== cat.id) return;
+    const catItems = MENU_DATA.items.filter(it => {
+      if (it.catId !== cat.id) return false;
+      if (state.listOnlySelected && !(state.qty[it.id] > 0)) return false;
+      if (qStr) {
+        const hay = `${it.name} ${it.tag} ${it.catName} ${it.price}`.toLowerCase();
+        if (!hay.includes(qStr)) return false;
+      }
+      return true;
+    });
+    if (!catItems.length) return;
+
+    renderedSections++;
+    const sec = document.createElement('section');
+    sec.className = 'list-section';
+    const catSub = catItems.reduce((acc, it) => acc + (state.qty[it.id] || 0) * it.price, 0);
+    const head = document.createElement('div');
+    head.className = 'list-section-head';
+    head.innerHTML = `
+      <div class="list-section-title"><span class="list-section-dot"></span>${escapeHtml(cat.name)}</div>
+      <div class="list-section-sub">${catSub > 0 ? '小計 ' + fmtMoney(catSub) : catItems.length + ' 道'}</div>
+    `;
+    sec.appendChild(head);
+
+    const grid = document.createElement('div');
+    grid.className = 'dish-grid';
+
+    catItems.forEach(it => {
+      const q = state.qty[it.id] || 0;
+      const card = document.createElement('div');
+      card.className = 'dish-card' + (q > 0 ? ' selected' : '');
+      card.innerHTML = `
+        <div class="dish-info">
+          <div class="dish-name">${escapeHtml(it.name)}</div>
+          <div class="dish-meta">
+            <span class="dish-price">$${it.price}</span>
+            ${it.tag ? `<span class="dish-tag">${escapeHtml(it.tag)}</span>` : ''}
+          </div>
+        </div>
+        <div class="dish-stepper"></div>
+      `;
+      const step = card.querySelector('.dish-stepper');
+      if (q === 0) {
+        const addBtn = document.createElement('button');
+        addBtn.type = 'button';
+        addBtn.className = 'ds-btn plus add-only';
+        addBtn.textContent = '＋ 加入';
+        addBtn.addEventListener('click', () => setQty(it.id, 1));
+        step.appendChild(addBtn);
+      } else {
+        const decBtn = document.createElement('button');
+        decBtn.type = 'button';
+        decBtn.className = 'ds-btn';
+        decBtn.textContent = '−';
+        decBtn.setAttribute('aria-label', '減少一份');
+        decBtn.addEventListener('click', () => setQty(it.id, q - 1));
+
+        const qtySpan = document.createElement('span');
+        qtySpan.className = 'ds-qty';
+        qtySpan.textContent = String(q);
+
+        const incBtn = document.createElement('button');
+        incBtn.type = 'button';
+        incBtn.className = 'ds-btn plus';
+        incBtn.textContent = '＋';
+        incBtn.setAttribute('aria-label', '增加一份');
+        incBtn.addEventListener('click', () => setQty(it.id, q + 1));
+
+        step.appendChild(decBtn);
+        step.appendChild(qtySpan);
+        step.appendChild(incBtn);
+      }
+      grid.appendChild(card);
+    });
+
+    sec.appendChild(grid);
+    contentEl.appendChild(sec);
+  });
+
+  if (renderedSections === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'list-empty';
+    empty.textContent = state.listOnlySelected
+      ? '目前尚未點選任何符合條件的餐點。'
+      : '找不到符合搜尋條件的菜色。';
+    contentEl.appendChild(empty);
+  }
+}
 
 // Modal 開關共用
 function openModal(id) {
@@ -4714,6 +5161,10 @@ function bootstrap() {
     showToast('已載入分享的點單！');
   }
   renderAll();
+  try {
+    const savedMode = localStorage.getItem(STORAGE_KEY + '_mode');
+    if (savedMode === 'list') switchMode('list');
+  } catch (_) {}
 }
 
 window.addEventListener('hashchange', () => {
